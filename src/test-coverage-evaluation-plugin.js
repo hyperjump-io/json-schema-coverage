@@ -27,7 +27,7 @@ export class TestCoverageEvaluationPlugin {
     if (!(schemaPath in this.coverage)) {
       const schemaLocation = `${toAbsoluteIri(schemaUri)}#`;
       const coverageMapData = this.#coverageService.getCoverageMap(schemaLocation);
-      Object.assign(this.coverage, coverageMapData);
+      Object.assign(this.coverage, structuredClone(coverageMapData));
     }
   }
 
