@@ -82,6 +82,32 @@ describe("TestCoverageEvaluationPlugin", () => {
     expect(censorCoverageMap(testCoveragePlugin.coverage)).toMatchSnapshot();
   });
 
+  test("coverage counters are isolated between plugin instances", async () => {
+    await addSchemaFile("isolated.schema.json", `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "number"
+}`);
+    const first = new TestCoverageEvaluationPlugin(coverageMapService);
+    const second = new TestCoverageEvaluationPlugin(coverageMapService);
+    await validate(`${fixtureDirectory}/isolated.schema.json`, 42, { plugins: [first] });
+    await validate(`${fixtureDirectory}/isolated.schema.json`, "foo", { plugins: [second] });
+
+    const firstCoverage = first.coverage[fixturePath];
+    const secondCoverage = second.coverage[fixturePath];
+    const [schemaUri] = Object.keys(firstCoverage.fnMap);
+    const template = coverageMapService.getCoverageMap(schemaUri)[fixturePath];
+
+    expect(Object.values(firstCoverage.s)).toEqual([1]);
+    expect(Object.values(firstCoverage.b)).toEqual([[0, 1]]);
+    expect(Object.values(firstCoverage.f)).toEqual([1]);
+    expect(Object.values(secondCoverage.s)).toEqual([1]);
+    expect(Object.values(secondCoverage.b)).toEqual([[1, 0]]);
+    expect(Object.values(secondCoverage.f)).toEqual([1]);
+    expect(Object.values(template.s)).toEqual([0]);
+    expect(Object.values(template.b)).toEqual([[0, 0]]);
+    expect(Object.values(template.f)).toEqual([0]);
+  });
+
   test("non-branching keyword", async () => {
     await addSchemaFile("subject.schema.json", `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
